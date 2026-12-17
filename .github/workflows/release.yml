@@ -31,6 +31,7 @@ jobs:
       # The released action, not ./token: the checkout below needs its token.
       - name: Get the token
         id: token
+        # zizmor: ignore[unpinned-uses] the release action pins its own sibling by major tag.
         uses: mcanouil/release-actions/token@v1
         with:
           app-id: ${{ vars.APP_ID }}
@@ -38,14 +39,16 @@ jobs:
           require-app: true
 
       - name: Checkout repository
-        uses: actions/checkout@v7
+        # zizmor: ignore[artipacked] the land step pushes with the credentials of this checkout.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           token: ${{ steps.token.outputs.token }}
 
       - name: Bump the version
         id: bump
-        uses: ./bump
+        # The workflow releases the code of its own checkout.
+        uses: ./bump # zizmor: ignore[self-repository]
         with:
           bump: ${{ inputs.bump }}
           version-source: tag
@@ -72,7 +75,8 @@ jobs:
       # The App is exempt from the pull request rule of the default branch.
       - name: Land the version
         id: land
-        uses: ./land
+        # The workflow releases the code of its own checkout.
+        uses: ./land # zizmor: ignore[self-repository]
         with:
           mode: push
           files: ${{ steps.bump.outputs.files }}
@@ -82,7 +86,8 @@ jobs:
 
       - name: Compose the release body
         id: notes
-        uses: ./notes
+        # The workflow releases the code of its own checkout.
+        uses: ./notes # zizmor: ignore[self-repository]
         with:
           notes-file: ${{ steps.bump.outputs.notes-file }}
           version: ${{ steps.bump.outputs.version }}
@@ -92,7 +97,8 @@ jobs:
           token: ${{ steps.token.outputs.token }}
 
       - name: Create the release
-        uses: ./release
+        # The workflow releases the code of its own checkout.
+        uses: ./release # zizmor: ignore[self-repository]
         with:
           version: ${{ steps.bump.outputs.version }}
           tag-prefix: v
