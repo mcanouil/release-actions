@@ -6,7 +6,15 @@
 version: 2
 updates:
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories:
+      - "/"
+      - "/bump"
+      - "/land"
+      - "/notes"
+      - "/release"
+      - "/token"
+    cooldown:
+      default-days: 7
     schedule:
       interval: "cron"
       cronjob: "00 12 1 * *"

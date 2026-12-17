@@ -43,7 +43,7 @@ runs:
     - name: Create the App token
       id: app
       if: ${{ steps.resolve.outputs.source == 'app' }}
-      uses: actions/create-github-app-token@v3
+      uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
       with:
         client-id: ${{ inputs.app-id }}
         private-key: ${{ inputs.app-key }}
