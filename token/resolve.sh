@@ -35,18 +35,6 @@ fi
 PERMISSION_CONTENTS="${PERMISSION_CONTENTS:-}"
 PERMISSION_PULL_REQUESTS="${PERMISSION_PULL_REQUESTS:-}"
 PERMISSION_WORKFLOWS="${PERMISSION_WORKFLOWS:-}"
-case "${PERMISSION_CONTENTS}" in
-"" | read | write) ;;
-*) die "permission-contents is '${PERMISSION_CONTENTS}'. Use read or write." ;;
-esac
-case "${PERMISSION_PULL_REQUESTS}" in
-"" | read | write) ;;
-*) die "permission-pull-requests is '${PERMISSION_PULL_REQUESTS}'. Use read or write." ;;
-esac
-case "${PERMISSION_WORKFLOWS}" in
-"" | write) ;;
-*) die "permission-workflows is '${PERMISSION_WORKFLOWS}'. Use write." ;;
-esac
 if [[ "${source}" != "app" && -n "${PERMISSION_CONTENTS}${PERMISSION_PULL_REQUESTS}${PERMISSION_WORKFLOWS}" ]]; then
   warn "A permission input is set, but permission inputs only narrow the token of a GitHub App, and no App is used."
 fi

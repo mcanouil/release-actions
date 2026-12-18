@@ -54,25 +54,11 @@ assert_status 0 "${STATUS}" "default: ${ERR}"
 assert_eq default "$(output_value source "${OUT}")" "default source"
 assert_eq "" "${ERR}" "default is silent"
 
-# The permission inputs only narrow an App token, and a wrong level stops early.
+# The permission inputs only narrow an App token. The App action checks the levels.
 run_script "${resolve}" APP_ID=1 APP_KEY=key PERMISSION_CONTENTS=write PERMISSION_PULL_REQUESTS=read PERMISSION_WORKFLOWS=write
 assert_status 0 "${STATUS}" "valid permissions: ${ERR}"
 assert_eq app "$(output_value source "${OUT}")" "valid permissions source"
 assert_eq "" "${ERR}" "valid permissions are silent"
-
-run_script "${resolve}" APP_ID=1 APP_KEY=key PERMISSION_CONTENTS=admin
-assert_status 1 "${STATUS}" "contents admin"
-assert_contains "${ERR}" "permission-contents" "contents admin names the input"
-assert_contains "${ERR}" "read or write" "contents admin says the levels"
-
-run_script "${resolve}" APP_ID=1 APP_KEY=key PERMISSION_PULL_REQUESTS=write,read
-assert_status 1 "${STATUS}" "pull-requests list"
-assert_contains "${ERR}" "permission-pull-requests" "pull-requests names the input"
-
-run_script "${resolve}" APP_ID=1 APP_KEY=key PERMISSION_WORKFLOWS=read
-assert_status 1 "${STATUS}" "workflows read"
-assert_contains "${ERR}" "permission-workflows" "workflows read names the input"
-assert_contains "${ERR}" "Use write" "workflows read says the only level"
 
 run_script "${resolve}" PROVIDED_TOKEN=pat PERMISSION_CONTENTS=write
 assert_status 0 "${STATUS}" "permissions without an App: ${ERR}"
