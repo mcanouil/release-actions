@@ -208,6 +208,13 @@ run_land GH_COMMIT_FAILS=1
 refuses_landing "Resource not accessible by integration" "commit refused"
 
 fixture
+run_land GH_COMMIT_LOST=1
+assert_status 0 "${STATUS}" "push with a lost answer: ${ERR}"
+assert_eq "$(origin_main)" "$(output_value sha "${OUT}")" "push with a lost answer sha"
+assert_eq "$(origin_main)" "$(git rev-parse HEAD)" "push with a lost answer leaves HEAD at sha"
+assert_contains "${ERR}" "unexpected end of JSON input" "push with a lost answer warns"
+
+fixture
 run_land PATH="$(path_without jq)"
 refuses_landing "jq" "push without jq"
 

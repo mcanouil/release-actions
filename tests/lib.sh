@@ -212,6 +212,11 @@ case "$*" in
     git commit-tree "$(git write-tree)" -p "${head}" -m "${message}")"
   git update-ref "refs/heads/${branch}" "${commit}" "${head}"
   rm -f "${GIT_INDEX_FILE}"
+  # GitHub can make the commit and still send back an empty body.
+  if [[ -n "${GH_COMMIT_LOST:-}" ]]; then
+    echo "unexpected end of JSON input" >&2
+    exit 1
+  fi
   echo "${commit}"
   ;;
 "label list"*)
