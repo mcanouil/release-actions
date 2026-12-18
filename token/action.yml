@@ -18,6 +18,18 @@ inputs:
     description: "true stops the step when no App is set, for a workflow that must push as the App."
     required: false
     default: "false"
+  permission-contents:
+    description: "Level of the contents permission of the App token: read or write. Empty keeps every permission of the installation."
+    required: false
+    default: ""
+  permission-pull-requests:
+    description: "Level of the pull-requests permission of the App token: read or write. Empty keeps every permission of the installation."
+    required: false
+    default: ""
+  permission-workflows:
+    description: "Level of the workflows permission of the App token: write. Empty keeps every permission of the installation."
+    required: false
+    default: ""
 
 outputs:
   token:
@@ -38,6 +50,9 @@ runs:
         APP_KEY: ${{ inputs.app-key }}
         PROVIDED_TOKEN: ${{ inputs.token }}
         REQUIRE_APP: ${{ inputs.require-app }}
+        PERMISSION_CONTENTS: ${{ inputs.permission-contents }}
+        PERMISSION_PULL_REQUESTS: ${{ inputs.permission-pull-requests }}
+        PERMISSION_WORKFLOWS: ${{ inputs.permission-workflows }}
       run: '"${GITHUB_ACTION_PATH}/resolve.sh"'
 
     - name: Create the App token
@@ -47,6 +62,9 @@ runs:
       with:
         client-id: ${{ inputs.app-id }}
         private-key: ${{ inputs.app-key }}
+        permission-contents: ${{ inputs.permission-contents }}
+        permission-pull-requests: ${{ inputs.permission-pull-requests }}
+        permission-workflows: ${{ inputs.permission-workflows }}
 
     - name: Set the git identity
       shell: bash

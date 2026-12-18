@@ -32,6 +32,13 @@ else
   fi
 fi
 
+PERMISSION_CONTENTS="${PERMISSION_CONTENTS:-}"
+PERMISSION_PULL_REQUESTS="${PERMISSION_PULL_REQUESTS:-}"
+PERMISSION_WORKFLOWS="${PERMISSION_WORKFLOWS:-}"
+if [[ "${source}" != "app" && -n "${PERMISSION_CONTENTS}${PERMISSION_PULL_REQUESTS}${PERMISSION_WORKFLOWS}" ]]; then
+  warn "A permission input is set, but permission inputs only narrow the token of a GitHub App, and no App is used."
+fi
+
 if [[ "${REQUIRE_APP}" == "true" && "${source}" != "app" ]]; then
   die "require-app is true, but no App is set. Set the APP_ID variable and the APP_KEY secret, then dispatch again."
 fi

@@ -128,6 +128,14 @@ Give the `token` output to `actions/checkout`, because `land` uses the token tha
 | `app-key` | `''` | Private key of the GitHub App. |
 | `token` | `''` | Token to use when there is no App. |
 | `require-app` | `false` | `true` stops the step when no App is set. |
+| `permission-contents` | `''` | Level of the contents permission of the App token: `read` or `write`. |
+| `permission-pull-requests` | `''` | Level of the pull-requests permission of the App token: `read` or `write`. |
+| `permission-workflows` | `''` | Level of the workflows permission of the App token: `write`. |
+
+The permission inputs narrow the App token to the permissions that you list.
+When all three are empty, the token keeps every permission of the installation.
+A step that changes a workflow file, such as a `bump` that rewrites a version in `.github/workflows`, needs `permission-workflows: write`.
+The inputs have no effect on a token that is not an App token, and the step writes a warning if you set one.
 
 | Output | Description |
 | --- | --- |
