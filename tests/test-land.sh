@@ -213,6 +213,11 @@ assert_status 0 "${STATUS}" "push with a lost answer: ${ERR}"
 assert_eq "$(origin_main)" "$(output_value sha "${OUT}")" "push with a lost answer sha"
 assert_eq "$(origin_main)" "$(git rev-parse HEAD)" "push with a lost answer leaves HEAD at sha"
 assert_contains "${ERR}" "unexpected end of JSON input" "push with a lost answer warns"
+assert_contains "${ERR}" "holds the commit $(origin_main): landed" "push with a lost answer names the commit"
+
+fixture
+run_land GH_COMMIT_LOST=1 GH_COMMIT_EXTRA=1
+refuses "the token could not commit to main: unexpected end of JSON input" "lost answer with a foreign commit"
 
 fixture
 run_land PATH="$(path_without jq)"

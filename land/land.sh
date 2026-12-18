@@ -253,7 +253,8 @@ if [[ "${MODE}" == "pull-request" ]]; then
 fi
 
 # Prints the tip of the branch on origin when it is the commit that land asked
-# for: one commit on top of HEAD, with the same headline and the staged files.
+# for: one commit on top of HEAD, with the same headline, the staged files and
+# no other change.
 find_landed_commit() {
   local head="$1" headline="$2" tip
   tip="$(git ls-remote origin "refs/heads/${BRANCH}")" || return 1
@@ -263,6 +264,8 @@ find_landed_commit() {
   [[ "$(git rev-parse "${tip}^@")" == "${head}" ]] || return 1
   [[ "$(git log -1 --format=%s "${tip}")" == "${headline}" ]] || return 1
   git diff --cached --quiet "${tip}" -- "${files[@]}" || return 1
+  [[ "$(git diff --no-renames --name-only "${head}" "${tip}")" == "$(git diff --cached --no-renames --name-only -- "${files[@]}")" ]] ||
+    return 1
   printf '%s\n' "${tip}"
 }
 

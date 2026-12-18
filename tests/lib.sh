@@ -62,6 +62,8 @@ refuses() {
 # GH_COMMIT_FAILS fails the createCommitOnBranch call, which otherwise commits
 # on the branch of GH_ORIGIN as app[bot], saves its input in GH_COMMIT_INPUT,
 # and saves its token and the git extra header from the environment in GH_COMMIT_TOKEN,
+# GH_COMMIT_LOST fails that call after the commit, as a lost answer does,
+# GH_COMMIT_EXTRA adds the file extra.txt to that commit,
 # GH_PR_FAILS fails gh pr create and gh pr edit,
 # GH_MERGE_FAILS fails gh pr merge, and each
 # gh pr view prints the next line of the file GH_PR_SCRIPT, repeating the last
@@ -206,6 +208,9 @@ case "$*" in
   while IFS= read -r path; do
     printf '0 %040d\t%s\n' 0 "${path}" | git update-index --index-info
   done < <(jq -r '.fileChanges.deletions // [] | .[].path' <<<"${input}")
+  if [[ -n "${GH_COMMIT_EXTRA:-}" ]]; then
+    git update-index --add --cacheinfo "100644,$(printf 'extra\n' | git hash-object -w --stdin),extra.txt"
+  fi
   message="$(jq -r '[.message.headline, .message.body // empty] | join("\n\n")' <<<"${input}")"
   commit="$(GIT_AUTHOR_NAME='app[bot]' GIT_AUTHOR_EMAIL='app@example.com' \
     GIT_COMMITTER_NAME=GitHub GIT_COMMITTER_EMAIL=noreply@github.com \
