@@ -252,6 +252,23 @@ if [[ "${MODE}" == "pull-request" ]]; then
     die "labels lists $(join_list "${missing[@]}"), which ${REPOSITORY} does not have. Create them in the repository, or remove them from labels."
 fi
 
+# Prints the tip of the branch on origin when it is the commit that land asked
+# for: one commit on top of HEAD, with the same headline, the staged files and
+# no other change.
+find_landed_commit() {
+  local head="$1" headline="$2" tip
+  tip="$(git ls-remote origin "refs/heads/${BRANCH}")" || return 1
+  tip="${tip%%[[:space:]]*}"
+  [[ -n "${tip}" && "${tip}" != "${head}" ]] || return 1
+  git fetch -q origin "${tip}" || return 1
+  [[ "$(git rev-parse "${tip}^@")" == "${head}" ]] || return 1
+  [[ "$(git log -1 --format=%s "${tip}")" == "${headline}" ]] || return 1
+  git diff --cached --quiet "${tip}" -- "${files[@]}" || return 1
+  [[ "$(git diff --no-renames --name-only "${head}" "${tip}")" == "$(git diff --cached --no-renames --name-only -- "${files[@]}")" ]] ||
+    return 1
+  printf '%s\n' "${tip}"
+}
+
 # GitHub makes the commit of a push through the API, and signs it, so that it
 # shows as verified. The API sets no file mode, so only regular files land.
 land_push() {
@@ -311,7 +328,12 @@ land_push() {
 
   if ! sha="$(gh api graphql --input "${work}/payload.json" --jq .data.createCommitOnBranch.commit.oid 2>"${work}/error")"; then
     error="$(cat "${work}/error")"
-    die "the token could not commit to ${BRANCH}: ${error%.}. If ${BRANCH} moved, dispatch the workflow again. Otherwise add the App to the bypass list of the branch ruleset, or use mode: pull-request."
+    # GitHub can make the commit of a large payload and still send back an
+    # empty or broken answer, so the tip of the branch says what happened.
+    if ! sha="$(find_landed_commit "${head}" "${headline}")"; then
+      die "the token could not commit to ${BRANCH}: ${error%.}. If ${BRANCH} moved, dispatch the workflow again. Otherwise add the App to the bypass list of the branch ruleset, or use mode: pull-request."
+    fi
+    warn "GitHub answered the commit with an error (${error%.}), but ${BRANCH} holds the commit ${sha}: landed."
   fi
   [[ -n "${sha}" ]] || die "GitHub returned no commit for ${BRANCH}. Check ${BRANCH} before you dispatch the workflow again."
   git fetch -q origin "${sha}" || die_landed "could not fetch the commit ${sha}."
