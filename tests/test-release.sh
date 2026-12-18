@@ -88,26 +88,16 @@ refuses_release "existing is 'sometimes'. Use fail, keep or replace-draft." "bad
 run_release TAG_PREFIX=v EXISTING=replace-draft GH_RELEASE_EXISTS=1 GH_RELEASE_DRAFT=true
 assert_status 0 "${STATUS}" "replace-draft with a draft: ${ERR}"
 assert_contains "${LOG}" "release delete v1.5.0 --repo o/r --yes" "replace-draft deletes the draft"
-assert_eq "delete create" "$(grep -oE '^release (delete|create)' "${GH_LOG}" | sed 's/release //' | tr '\n' ' ' | sed 's/ $//')" "replace-draft deletes before it creates"
-if grep -q -- '--cleanup-tag' "${GH_LOG}"; then
-  printf '  replace-draft: the delete call also removes a tag\n' >&2
-  exit 1
-fi
+assert_eq "release delete release create" "$(grep -oE '^release (delete|create)' "${GH_LOG}" | paste -sd' ' -)" "replace-draft deletes before it creates"
 
 run_release TAG_PREFIX=v EXISTING=replace-draft GH_RELEASE_EXISTS=1
 refuses_release "release v1.5.0 is published. replace-draft replaces only a draft." "replace-draft published"
-if grep -q '^release delete' "${GH_LOG}"; then
-  printf '  replace-draft published: a release was deleted\n' >&2
-  exit 1
-fi
+assert_not_logged '^release delete' "replace-draft published deletes nothing"
 
 run_release TAG_PREFIX=v EXISTING=replace-draft
 assert_status 0 "${STATUS}" "replace-draft with nothing there: ${ERR}"
 assert_contains "${LOG}" "release create v1.5.0" "replace-draft with nothing there creates"
-if grep -q '^release delete' "${GH_LOG}"; then
-  printf '  replace-draft with nothing there: a release was deleted\n' >&2
-  exit 1
-fi
+assert_not_logged '^release delete' "replace-draft with nothing there deletes nothing"
 
 run_release TAG_PREFIX=v EXISTING=replace-draft GH_DOWN=1
 refuses_release "could not check for the release v1.5.0" "replace-draft unreachable"

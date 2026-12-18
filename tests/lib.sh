@@ -41,6 +41,15 @@ multiline_output() {
   ' "$2"
 }
 
+# Checks that no call in the GH_LOG file matches the extended regex PATTERN.
+# LABEL names the case.
+assert_not_logged() {
+  if grep -Eq -- "$1" "${GH_LOG}"; then
+    printf '  %s: a call matches [%s]\n' "$2" "$1" >&2
+    exit 1
+  fi
+}
+
 # Checks that the last run (STATUS, ERR) failed with a message that contains
 # NEEDLE. LABEL names the case.
 refuses() {

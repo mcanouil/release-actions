@@ -577,6 +577,7 @@ The outputs are those of the existing release.
 With `existing: replace-draft`, a draft release of the tag is deleted before the release is created.
 A cancelled run leaves such a draft, and a draft has no tag, so deleting it removes nothing else.
 The step also deletes a draft that you made on purpose, so do not use it when you keep a hand-edited draft of the tag.
+A parallel run for the same tag would lose its own draft, so give the release job a `concurrency` group.
 It stops when the release is published, and it deletes no tag.
 
 Each asset glob must match at least one file.
