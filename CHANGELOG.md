@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+- feat: Add `permission-contents`, `permission-pull-requests` and `permission-workflows` inputs to the token action, to narrow the permissions of the App token.
+
 ## 1.7.3 (2026-12-18)
 
 - fix: Let a `land` push succeed when GitHub makes the commit but sends back an empty or broken answer. The step now checks the branch on origin before it reports a failure.
