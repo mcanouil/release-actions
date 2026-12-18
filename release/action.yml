@@ -45,7 +45,7 @@ inputs:
     required: false
     default: "false"
   existing:
-    description: "What to do when the release or its tag exists: fail, or keep. keep succeeds without changing anything when a published release exists and its tag is on the target commit."
+    description: "What to do when the release or its tag exists: fail, keep or replace-draft. keep succeeds without changing anything when a published release exists and its tag is on the target commit. replace-draft deletes a leftover draft of the tag first, and stops on a published release."
     required: false
     default: "fail"
   token:
