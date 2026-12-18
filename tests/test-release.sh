@@ -21,6 +21,7 @@ run_release() {
   : >"${OUT}"
   : >"${GH_LOG}"
   printf '%s' "${TAGS:-}" >"${GH_TAGS}"
+  rm -f "${SCRATCH}/release-deleted"
   STATUS=0
   ERR="$(env GITHUB_OUTPUT="${OUT}" GITHUB_STEP_SUMMARY="${SCRATCH}/summary" RELEASE_DATE=2026-10-15 \
     VERSION=1.5.0 BODY_FILE="${body}" TARGET="${sha}" "$@" "${script}" 2>&1 >/dev/null)" || STATUS=$?
@@ -81,7 +82,35 @@ run_release TAG_PREFIX=v GH_RELEASE_EXISTS=1
 refuses_release "a release named v1.5.0 already exists" "existing release"
 
 run_release TAG_PREFIX=v EXISTING=sometimes
-refuses_release "existing is 'sometimes'. Use fail, keep." "bad existing"
+refuses_release "existing is 'sometimes'. Use fail, keep or replace-draft." "bad existing"
+
+# existing: replace-draft deletes a leftover draft first, and never a published release.
+run_release TAG_PREFIX=v EXISTING=replace-draft GH_RELEASE_EXISTS=1 GH_RELEASE_DRAFT=true
+assert_status 0 "${STATUS}" "replace-draft with a draft: ${ERR}"
+assert_contains "${LOG}" "release delete v1.5.0 --repo o/r --yes" "replace-draft deletes the draft"
+assert_eq "delete create" "$(grep -oE '^release (delete|create)' "${GH_LOG}" | sed 's/release //' | tr '\n' ' ' | sed 's/ $//')" "replace-draft deletes before it creates"
+if grep -q -- '--cleanup-tag' "${GH_LOG}"; then
+  printf '  replace-draft: the delete call also removes a tag\n' >&2
+  exit 1
+fi
+
+run_release TAG_PREFIX=v EXISTING=replace-draft GH_RELEASE_EXISTS=1
+refuses_release "release v1.5.0 is published. replace-draft replaces only a draft." "replace-draft published"
+if grep -q '^release delete' "${GH_LOG}"; then
+  printf '  replace-draft published: a release was deleted\n' >&2
+  exit 1
+fi
+
+run_release TAG_PREFIX=v EXISTING=replace-draft
+assert_status 0 "${STATUS}" "replace-draft with nothing there: ${ERR}"
+assert_contains "${LOG}" "release create v1.5.0" "replace-draft with nothing there creates"
+if grep -q '^release delete' "${GH_LOG}"; then
+  printf '  replace-draft with nothing there: a release was deleted\n' >&2
+  exit 1
+fi
+
+run_release TAG_PREFIX=v EXISTING=replace-draft GH_DOWN=1
+refuses_release "could not check for the release v1.5.0" "replace-draft unreachable"
 
 # existing: keep passes only for a published release whose tag is on the target.
 TAGS=$'v1.5.0\n' run_release TAG_PREFIX=v EXISTING=keep GH_RELEASE_EXISTS=1 GH_TAG_COMMIT="${sha}" ROLLING=true

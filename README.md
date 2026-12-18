@@ -551,7 +551,7 @@ GitHub creates the tag as a lightweight tag on `target`.
 | `date` | today in UTC | Value of `{date}` in the title, `YYYY-MM-DD`. |
 | `target` | `github.sha` | Commit to tag. |
 | `assets` | `''` | Globs of the files to attach, one per line. Add `#label` to a line to give a label. |
-| `existing` | `fail` | What to do when the release or its tag exists: `fail` or `keep`. |
+| `existing` | `fail` | What to do when the release or its tag exists: `fail`, `keep` or `replace-draft`. |
 | `draft` | `false` | Create a draft release. |
 | `prerelease` | `false` | Mark the release as a prerelease. |
 | `latest` | `auto` | Mark the release as the latest: `auto`, `true` or `false`. |
@@ -573,6 +573,12 @@ With `existing: keep`, a run that you repeat succeeds instead.
 It refuses a draft release, a release with no tag, and a tag on another commit.
 It creates nothing, uploads nothing and moves no rolling tag.
 The outputs are those of the existing release.
+
+With `existing: replace-draft`, a draft release of the tag is deleted before the release is created.
+A cancelled run leaves such a draft, and a draft has no tag, so deleting it removes nothing else.
+The step also deletes a draft that you made on purpose, so do not use it when you keep a hand-edited draft of the tag.
+It stops when the release is published, and it deletes no tag.
+
 Each asset glob must match at least one file.
 
 With `rolling: true`, `target` must be a full commit SHA.

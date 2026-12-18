@@ -38,8 +38,8 @@ require_bool draft "${DRAFT}"
 require_bool prerelease "${PRERELEASE}"
 require_bool rolling "${ROLLING}"
 case "${EXISTING}" in
-fail | keep) ;;
-*) die "existing is '${EXISTING}'. Use fail, keep." ;;
+fail | keep | replace-draft) ;;
+*) die "existing is '${EXISTING}'. Use fail, keep or replace-draft." ;;
 esac
 case "${LATEST}" in
 auto | true | false) ;;
@@ -122,6 +122,19 @@ while IFS= read -r line; do
     die "no file matches the asset '${glob}'. Build it before this step, or remove it from assets."
   fi
 done <<<"${ASSETS}"
+
+# With existing: replace-draft, a draft of the tag is what a cancelled run left
+# behind. A draft has no tag, so deleting it removes nothing else. A published
+# release is never deleted.
+if [[ "${EXISTING}" == "replace-draft" ]]; then
+  if output="$(gh release view "${tag}" --repo "${REPOSITORY}" --json isDraft --jq .isDraft 2>&1)"; then
+    [[ "${output}" == "true" ]] ||
+      die "release ${tag} is published. replace-draft replaces only a draft."
+    gh release delete "${tag}" --repo "${REPOSITORY}" --yes
+  elif [[ "${output}" != *"release not found"* ]]; then
+    die "could not check for the release ${tag}: ${output}. Check that the token can read ${REPOSITORY}."
+  fi
+fi
 
 if [[ ${kept} -eq 0 ]]; then
   refuse_existing_release "${REPOSITORY}" "${tag}"

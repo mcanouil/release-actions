@@ -130,8 +130,11 @@ case "$*" in
     echo "${ref}"
   fi
   ;;
+"release delete"*)
+  touch "${SCRATCH}/release-deleted"
+  ;;
 "release view"*"isDraft"*)
-  if [[ -n "${GH_RELEASE_EXISTS:-}" ]]; then
+  if [[ -n "${GH_RELEASE_EXISTS:-}" && ! -e "${SCRATCH}/release-deleted" ]]; then
     echo "${GH_RELEASE_DRAFT:-false}"
     exit 0
   fi
@@ -146,7 +149,7 @@ case "$*" in
     echo "HTTP 502: Bad Gateway" >&2
     exit 1
   fi
-  [[ -n "${GH_RELEASE_EXISTS:-}" ]] && exit 0
+  [[ -n "${GH_RELEASE_EXISTS:-}" && ! -e "${SCRATCH}/release-deleted" ]] && exit 0
   echo "release not found" >&2
   exit 1
   ;;
