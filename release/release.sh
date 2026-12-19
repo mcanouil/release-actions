@@ -178,7 +178,7 @@ if [[ ${kept} -eq 0 ]]; then
   fi
 fi
 
-info="$(gh release view "${tag}" --repo "${REPOSITORY}" --json url,databaseId,isImmutable --jq '[.url, .databaseId, .isImmutable] | @tsv')"
+info="$(gh release view "${tag}" --repo "${REPOSITORY}" --json url,databaseId,isImmutable --jq '[.url, .databaseId, (.isImmutable // false)] | @tsv')"
 IFS=$'\t' read -r url release_id immutable <<<"${info}"
 
 set_output tag "${tag}"
