@@ -37,6 +37,8 @@ jobs:
           app-id: ${{ vars.APP_ID }}
           app-key: ${{ secrets.APP_KEY }}
           require-app: true
+          permission-contents: write
+          permission-workflows: write
 
       - name: Checkout repository
         # zizmor: ignore[artipacked] the land step pushes with the credentials of this checkout.
