@@ -151,7 +151,7 @@ case "$*" in
   exit 1
   ;;
 "release view"*"--json"*)
-  printf 'https://github.com/o/r/releases/tag/v1.5.0\t42\n'
+  printf 'https://github.com/o/r/releases/tag/v1.5.0\t42\t%s\n' "${GH_RELEASE_IMMUTABLE:-false}"
   ;;
 "release view"*)
   if [[ -n "${GH_RELEASE_DOWN:-}" ]]; then

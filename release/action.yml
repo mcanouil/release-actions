@@ -63,6 +63,9 @@ outputs:
   release-id:
     description: "Numeric identifier of the release."
     value: ${{ steps.release.outputs.release-id }}
+  immutable:
+    description: "Whether the release is immutable (`true` or `false`)."
+    value: ${{ steps.release.outputs.immutable }}
 
 runs:
   using: composite

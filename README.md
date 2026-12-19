@@ -563,6 +563,7 @@ GitHub creates the tag as a lightweight tag on `target`.
 | `tag` | Tag of the release. |
 | `url` | URL of the release. |
 | `release-id` | Numeric identifier of the release. |
+| `immutable` | `true` when the release is immutable, `false` otherwise. Read after the release is published. |
 
 In the title, `{count}` is empty for a version such as `2026.10.16`, and a space then `(2)` for `2026.10.16-2`.
 Thus `title: "{date}{count}"` gives `2026-10-16` for the first release of a day, and `2026-10-16 (2)` for the second one.

@@ -42,6 +42,7 @@ assert_contains "${LOG}" "release create v1.5.0 --repo o/r --target ${sha} --tit
 assert_eq "v1.5.0" "$(output_value tag "${OUT}")" "tag output"
 assert_eq "https://github.com/o/r/releases/tag/v1.5.0" "$(output_value url "${OUT}")" "url output"
 assert_eq "42" "$(output_value release-id "${OUT}")" "release-id output"
+assert_eq "false" "$(output_value immutable "${OUT}")" "immutable output when the release is mutable"
 assert_contains "$(cat "${SCRATCH}/summary")" "## Release v1.5.0" "step summary"
 
 run_release TITLE='Demo {version} ({date})'
@@ -113,6 +114,10 @@ assert_contains "${ERR}" "release v1.5.0 already exists" "keep matching message"
 assert_eq "v1.5.0" "$(output_value tag "${OUT}")" "keep tag output"
 assert_eq "https://github.com/o/r/releases/tag/v1.5.0" "$(output_value url "${OUT}")" "keep url output"
 assert_eq "42" "$(output_value release-id "${OUT}")" "keep release-id output"
+
+run_release TAG_PREFIX=v GH_RELEASE_IMMUTABLE=true
+assert_status 0 "${STATUS}" "immutable release: ${ERR}"
+assert_eq "true" "$(output_value immutable "${OUT}")" "immutable output when the release is locked"
 
 TAGS=$'v1.5.0\n' run_release TAG_PREFIX=v EXISTING=keep GH_RELEASE_EXISTS=1 GH_TAG_COMMIT=def456 GH_RESOLVE_FROM=main GH_RESOLVE_TO=abc123 TARGET=main
 refuses_release "tag v1.5.0 is on def456, but target is abc123" "keep other commit"

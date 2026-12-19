@@ -178,13 +178,13 @@ if [[ ${kept} -eq 0 ]]; then
   fi
 fi
 
-info="$(gh release view "${tag}" --repo "${REPOSITORY}" --json url,databaseId --jq '[.url, .databaseId] | @tsv')"
-url="${info%%$'\t'*}"
-release_id="${info##*$'\t'}"
+info="$(gh release view "${tag}" --repo "${REPOSITORY}" --json url,databaseId,isImmutable --jq '[.url, .databaseId, .isImmutable] | @tsv')"
+IFS=$'\t' read -r url release_id immutable <<<"${info}"
 
 set_output tag "${tag}"
 set_output url "${url}"
 set_output release-id "${release_id}"
+set_output immutable "${immutable}"
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   {
     printf '## Release %s\n\n' "${tag}"
