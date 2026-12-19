@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+## 1.8.0 (2026-12-19)
+
 - feat: Add `permission-contents`, `permission-pull-requests` and `permission-workflows` inputs to the token action, to narrow the permissions of the App token.
 - feat: Add `existing: replace-draft` to the release action, which deletes a leftover draft of the tag before it creates the release.
 - feat: Add an `immutable` output to the release action, to tell whether the published release is immutable.
