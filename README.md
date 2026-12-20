@@ -600,3 +600,7 @@ If a ruleset protects the tags or the default branch, use a GitHub App token tha
 2. Run `notes`.
 3. Run `release` with `draft: true`, and keep `rolling` at `false`.
 4. Publish the draft in a later workflow, for example after an external registry accepts the package.
+
+## Licence
+
+[MIT](https://github.com/mcanouil/release-actions?tab=MIT-1-ov-file#readme).
