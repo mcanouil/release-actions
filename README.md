@@ -121,6 +121,7 @@ Then the step stops when no App is set.
 If GitHub does not answer the lookup of the App bot or of the owner, the identity is `github-actions[bot]`, and the step writes a warning.
 
 Give the `token` output to `actions/checkout`, because `land` uses the token that checkout keeps.
+If the checkout uses `persist-credentials: false`, give the `token` output to `land` instead.
 
 | Input | Default | Description |
 | --- | --- | --- |
@@ -433,7 +434,11 @@ The push mode has these limits:
   If a changed file is executable or a symbolic link, `land` stops with an error.
   Use `mode: pull-request` for these files.
 
-With `mode: pull-request`, `HEAD` must be on a branch, and `land` does these steps:
+With `mode: pull-request`, git pushes with the token that `actions/checkout` keeps.
+If the checkout keeps no token, for example with `persist-credentials: false`, git pushes with `token`.
+The GitHub API calls always use `token`.
+
+In this mode, `HEAD` must be on a branch, and `land` does these steps:
 
 1. It commits on `branch`, and force-pushes this branch.
 2. If a pull request is open for this branch, `land` updates its title and body.
@@ -467,7 +472,7 @@ The next steps, for example a build, use the landed files.
 | `allow-unchanged` | `false` | When the files have no change, stop with success and `changed: false`. |
 | `merge-timeout` | `600` | Seconds to wait for the pull request to merge. |
 | `blocked-after` | `120` | Seconds after which a pull request that is blocked with no check is an error. |
-| `token` | `github.token` | Token for the GitHub API, with `contents: write` and `pull-requests: write`. The commit of a push uses the token of `actions/checkout`, and this token only when the checkout keeps none. |
+| `token` | `github.token` | Token for the GitHub API, with `contents: write` and `pull-requests: write`. Git uses the token of `actions/checkout`, and this token only when the checkout keeps none. |
 
 | Output | Description |
 | --- | --- |

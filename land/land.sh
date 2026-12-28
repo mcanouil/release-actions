@@ -66,23 +66,29 @@ require_bool wait "${WAIT}"
 require_bool allow-unchanged "${ALLOW_UNCHANGED}"
 require_tools gh
 [[ -n "${REPOSITORY}" ]] || die "GITHUB_REPOSITORY is not set."
-# Sets GH_TOKEN to the token that actions/checkout keeps in the git config, so
-# that the checkout token decides in both modes. When the checkout keeps none,
-# git reads origin with the token input, through the environment so that the
+credentials_key="http.${GITHUB_SERVER_URL:-https://github.com}/.extraheader"
+
+# Gives git the token input for origin, through the environment so that the
 # token stays out of the process list.
+use_input_token() {
+  local count="${GIT_CONFIG_COUNT:-0}"
+  export "GIT_CONFIG_KEY_${count}=${credentials_key}"
+  export "GIT_CONFIG_VALUE_${count}=AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GH_TOKEN:-}" | base64 | tr -d '\n')"
+  export GIT_CONFIG_COUNT=$((count + 1))
+}
+
+# Sets GH_TOKEN to the token that actions/checkout keeps in the git config, so
+# that the checkout token makes the commit of a push. When the checkout keeps
+# none, git uses the token input.
 use_checkout_token() {
-  local key header token
-  key="http.${GITHUB_SERVER_URL:-https://github.com}/.extraheader"
-  header="$(git config --get "${key}" || true)"
+  local header token
+  header="$(git config --get "${credentials_key}" || true)"
   if [[ "${header}" == "AUTHORIZATION: basic "* ]] &&
     token="$(printf '%s' "${header#AUTHORIZATION: basic }" | base64 -d 2>/dev/null)" &&
     [[ "${token}" == "x-access-token:"?* ]]; then
     export GH_TOKEN="${token#x-access-token:}"
   else
-    local count="${GIT_CONFIG_COUNT:-0}"
-    export "GIT_CONFIG_KEY_${count}=${key}"
-    export "GIT_CONFIG_VALUE_${count}=AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GH_TOKEN:-}" | base64 | tr -d '\n')"
-    export GIT_CONFIG_COUNT=$((count + 1))
+    use_input_token
   fi
 }
 
@@ -93,6 +99,10 @@ fi
 if [[ "${MODE}" == "pull-request" ]]; then
   if [[ -z "${PR_BRANCH}" && -z "${VERSION}" ]]; then
     die "branch is empty and there is no version. Pass the head branch of the pull request."
+  fi
+  if ! git config --get-all "${credentials_key}" >/dev/null; then
+    require_tools base64
+    use_input_token
   fi
 fi
 
