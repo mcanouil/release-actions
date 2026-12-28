@@ -268,6 +268,34 @@ fi
 assert_eq "ci: release v1.5.0" "$(git -C "${GH_ORIGIN}" log -1 --format=%s release/v1.5.0)" "pull request commit"
 assert_detached_at "$(branch_sha)" "direct merge"
 
+# Records the GitHub credentials that git has when it pushes from the clone.
+record_push_credentials() {
+  cat >.git/hooks/pre-push <<EOF
+#!/usr/bin/env bash
+git config --get-all http.https://github.com/.extraheader >"${SCRATCH}/push-credentials" || true
+EOF
+  chmod +x .git/hooks/pre-push
+}
+
+# A pull request pushes with the credentials that actions/checkout keeps, else
+# with the token input. gh uses the token input in both cases.
+fixture
+record_push_credentials
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+run_pr
+assert_status 0 "${STATUS}" "pull request without checkout credentials: ${ERR}"
+assert_eq "AUTHORIZATION: basic $(printf 'x-access-token:t' | base64)" "$(cat "${SCRATCH}/push-credentials")" \
+  "pull request falls back to the token input"
+fixture
+record_push_credentials
+checkout_header="AUTHORIZATION: basic $(printf 'x-access-token:app-token' | base64)"
+git config http.https://github.com/.extraheader "${checkout_header}"
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+run_pr GH_PR_TOKEN="${SCRATCH}/pr-token"
+assert_status 0 "${STATUS}" "pull request with checkout credentials: ${ERR}"
+assert_eq "${checkout_header}" "$(cat "${SCRATCH}/push-credentials")" "pull request keeps the checkout credentials"
+assert_eq "t" "$(cat "${SCRATCH}/pr-token")" "pull request opens with the token input"
+
 fixture
 pr_script 'MERGEABLE|BLOCKED' 'MERGED|{branch-sha}|CLEAN||1'
 run_pr

@@ -172,6 +172,7 @@ case "$*" in
   fi
   case "$1 $2" in
   "pr create")
+    [[ -z "${GH_PR_TOKEN:-}" ]] || printf '%s\n' "${GH_TOKEN:-}" >"${GH_PR_TOKEN}"
     echo "Creating pull request"
     echo "https://github.com/o/r/pull/7"
     ;;
