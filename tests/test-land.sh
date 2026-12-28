@@ -282,7 +282,7 @@ EOF
 fixture
 record_push_credentials
 pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
-run_pr GH_PR_TOKEN="${SCRATCH}/pr-token"
+run_pr
 assert_status 0 "${STATUS}" "pull request without checkout credentials: ${ERR}"
 assert_eq "AUTHORIZATION: basic $(printf 'x-access-token:t' | base64)" "$(cat "${SCRATCH}/push-credentials")" \
   "pull request falls back to the token input"
