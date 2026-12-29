@@ -28,24 +28,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # The released action, not ./token: the checkout below needs its token.
+      # The checkout keeps no credentials: land gets the App token as an input.
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Get the token
         id: token
-        # zizmor: ignore[unpinned-uses] the release action pins its own sibling by major tag.
-        uses: mcanouil/release-actions/token@v1
+        # The workflow releases the code of its own checkout.
+        uses: ./token # zizmor: ignore[self-repository]
         with:
           app-id: ${{ vars.APP_ID }}
           app-key: ${{ secrets.APP_KEY }}
           require-app: true
           permission-contents: write
-          permission-workflows: write
-
-      - name: Checkout repository
-        # zizmor: ignore[artipacked] the land step pushes with the credentials of this checkout.
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-          token: ${{ steps.token.outputs.token }}
 
       - name: Bump the version
         id: bump
@@ -70,8 +68,6 @@ jobs:
             - file: README.md
               pattern: 'mcanouil/release-actions/land@v{major}'
             - file: README.md
-              pattern: 'mcanouil/release-actions/token@v{major}'
-            - file: .github/workflows/release.yml
               pattern: 'mcanouil/release-actions/token@v{major}'
 
       # The App is exempt from the pull request rule of the default branch.
