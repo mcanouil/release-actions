@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+## 1.8.1 (2026-12-29)
+
 - fix: Let `land` push the branch of a pull request with its `token` input when `actions/checkout` keeps no credentials. Before, `mode: pull-request` failed after a checkout with `persist-credentials: false`.
 
 ## 1.8.0 (2026-12-19)
