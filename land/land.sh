@@ -425,7 +425,7 @@ open_pull_request() {
 
 land_pull_request() {
   local deadline=$((SECONDS + MERGE_TIMEOUT)) blocked_after=$((SECONDS + BLOCKED_AFTER))
-  local url info mergeable="UNKNOWN" state="" sha="" merge_state="UNKNOWN" review="" checks="" checks_warned=""
+  local url info mergeable="UNKNOWN" state="" sha="" merge_state="UNKNOWN" review="" checks checks_warned=""
   local merge_error="" merge_failed_at=""
   local merge_args=(--repo "${REPOSITORY}" "--${MERGE_METHOD}" --delete-branch)
 
@@ -484,13 +484,13 @@ land_pull_request() {
     # A push by the default token triggers no workflow, so a branch that
     # requires checks waits for checks that never start.
     if [[ ${SECONDS} -ge ${blocked_after} && "${merge_state}" == "BLOCKED" && "${review}" != "REVIEW_REQUIRED" ]]; then
-      if ! checks="$(gh pr view "${url}" --repo "${REPOSITORY}" --json statusCheckRollup --jq '.statusCheckRollup | length' 2>&1)"; then
-        [[ -n "${checks_warned}" ]] ||
-          warn "the token cannot read the checks of ${url} (${checks%.}), so land waits for merge-timeout if the pull request stays blocked. To stop earlier when no check runs, give the token actions: read, checks: read and statuses: read."
+      if checks="$(gh pr view "${url}" --repo "${REPOSITORY}" --json statusCheckRollup --jq '.statusCheckRollup | length' 2>&1)"; then
+        [[ "${checks}" != "0" ]] ||
+          die "${url} is blocked and no check runs against it. Either the branch requires status checks and the push started none, as a push by the default token does: use an App token, or a token from the token input. Or another branch rule blocks the merge, such as signed commits, linear history or resolved conversations: merge it by hand."
+      elif [[ -z "${checks_warned}" ]]; then
+        warn "the token cannot read the checks of ${url} (${checks%.}), so land waits for merge-timeout if the pull request stays blocked. To stop earlier when no check runs, give the token actions: read, checks: read and statuses: read."
         checks_warned=true
-        checks=""
       fi
-      [[ "${checks}" != "0" ]] || die "${url} is blocked and no check runs against it. Either the branch requires status checks and the push started none, as a push by the default token does: use an App token, or a token from the token input. Or another branch rule blocks the merge, such as signed commits, linear history or resolved conversations: merge it by hand."
     fi
     if [[ ${SECONDS} -ge ${deadline} ]]; then
       if [[ "${state}" == "MERGED" ]]; then
