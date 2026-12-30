@@ -243,7 +243,7 @@ branch_sha() {
 
 # Without a git identity, the commit of a pull request is by github-actions[bot].
 fixture anonymous
-pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 run_pr
 assert_status 0 "${STATUS}" "anonymous pull request: ${ERR}"
 assert_eq "github-actions[bot]" "$(git -C "${GH_ORIGIN}" log -1 --format=%an release/v1.5.0)" "anonymous author"
@@ -256,7 +256,7 @@ assert_detached_at() {
 }
 
 fixture
-pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 run_pr
 assert_status 0 "${STATUS}" "direct merge: ${ERR}"
 assert_contains "${LOG}" "pr create --repo o/r --base main --head release/v1.5.0 --title ci: release v1.5.0 --body Automated release of v1.5.0." "pull request"
@@ -281,7 +281,7 @@ EOF
 # with the token input. gh uses the token input in both cases.
 fixture
 record_push_credentials
-pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 run_pr
 assert_status 0 "${STATUS}" "pull request without checkout credentials: ${ERR}"
 assert_eq "AUTHORIZATION: basic $(printf 'x-access-token:t' | base64)" "$(cat "${SCRATCH}/push-credentials")" \
@@ -290,20 +290,20 @@ fixture
 record_push_credentials
 checkout_header="AUTHORIZATION: basic $(printf 'x-access-token:app-token' | base64)"
 git config http.https://github.com/.extraheader "${checkout_header}"
-pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 run_pr GH_PR_TOKEN="${SCRATCH}/pr-token"
 assert_status 0 "${STATUS}" "pull request with checkout credentials: ${ERR}"
 assert_eq "${checkout_header}" "$(cat "${SCRATCH}/push-credentials")" "pull request keeps the checkout credentials"
 assert_eq "t" "$(cat "${SCRATCH}/pr-token")" "pull request opens with the token input"
 
 fixture
-pr_script 'MERGEABLE|BLOCKED' 'MERGED|{branch-sha}|CLEAN||1'
+pr_script 'MERGEABLE|BLOCKED' 'MERGED|{branch-sha}|CLEAN|'
 run_pr
 assert_status 0 "${STATUS}" "auto-merge: ${ERR}"
 assert_contains "${LOG}" "--squash --delete-branch --auto" "auto-merge call"
 
 fixture
-pr_script 'UNKNOWN|UNKNOWN' 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'UNKNOWN|UNKNOWN' 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 run_pr
 assert_status 0 "${STATUS}" "unknown mergeability: ${ERR}"
 
@@ -314,13 +314,13 @@ refuses "cannot be merged" "conflicting"
 
 fixture
 printf 'bug\nType: CI/CD :robot:\n' >"${SCRATCH}/labels"
-pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 run_pr GH_LABELS="${SCRATCH}/labels"
 assert_status 0 "${STATUS}" "label: ${ERR}"
 assert_contains "${LOG}" "--label Type: CI/CD :robot:" "label"
 
 fixture
-pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 printf 'Type: CI/CD :robot:\nci\n' >"${SCRATCH}/labels"
 run_pr GH_LABELS="${SCRATCH}/labels" LABELS='Type: CI/CD :robot:, ci, ,' ASSIGNEES=' mcanouil , ,octocat'
 assert_status 0 "${STATUS}" "labels and assignees: ${ERR}"
@@ -328,14 +328,14 @@ assert_contains "${LOG}" "--label Type: CI/CD :robot: --label ci --assignee mcan
 assert_eq 1 "$(grep -o -- '--label Type: CI/CD :robot:' "${GH_LOG}" | wc -l | tr -d ' ')" "default label passed once"
 
 fixture
-pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 run_pr GH_LABELS="${SCRATCH}/labels" LABELS=$'Type: CI/CD :robot:\nci\n' ASSIGNEES=$'mcanouil\noctocat'
 assert_status 0 "${STATUS}" "multi-line labels: ${ERR}"
 assert_contains "${LOG}" "--label Type: CI/CD :robot: --label ci --assignee mcanouil --assignee octocat" "multi-line labels and assignees"
 
 fixture
 git push -q origin HEAD:refs/heads/release/v1.5.0
-pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 run_pr GH_LABELS="${SCRATCH}/labels" GH_STALE_PR='3 https://github.com/o/r/pull/3' LABELS='Type: CI/CD :robot:, ci' ASSIGNEES=mcanouil
 assert_status 0 "${STATUS}" "reused labels: ${ERR}"
 assert_contains "${LOG}" "--add-label Type: CI/CD :robot: --add-label ci --add-assignee mcanouil" "edit labels and assignees"
@@ -356,7 +356,7 @@ assert_contains "${ERR}" "labels and assignees only apply to a pull request" "pu
 assert_eq "api graphql" "$(cut -d' ' -f1-2 "${GH_LOG}")" "push makes one gh call"
 
 fixture
-pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 run_pr GH_LABELS="${SCRATCH}/labels" LABELS='ci, nope, nada'
 refuses "labels lists 'nope', 'nada', which o/r does not have" "missing label"
 assert_eq "" "$(git ls-remote --heads origin release/v1.5.0)" "missing label pushes no branch"
@@ -374,7 +374,7 @@ refuses "could not list the labels of o/r" "label list failure"
 assert_eq "" "$(git ls-remote --heads origin release/v1.5.0)" "label list failure pushes no branch"
 
 fixture
-pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 run_pr GH_LABELS_DOWN=1
 assert_status 0 "${STATUS}" "label list failure without labels: ${ERR}"
 
@@ -388,7 +388,7 @@ assert_eq "${before}" "$(branch_sha)" "missing label leaves the reused branch"
 
 fixture
 git push -q origin HEAD:refs/heads/release/v1.5.0
-pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 run_pr GH_STALE_PR='3 https://github.com/o/r/pull/3'
 assert_status 0 "${STATUS}" "open pull request: ${ERR}"
 assert_contains "${LOG}" "pr edit 3 --repo o/r --title ci: release v1.5.0 --body Automated release of v1.5.0." "open pull request updated"
@@ -400,30 +400,45 @@ fi
 assert_eq "ci: release v1.5.0" "$(git -C "${GH_ORIGIN}" log -1 --format=%s release/v1.5.0)" "open pull request branch replaced"
 
 fixture
-pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 run_pr GH_MERGE_FAILS=1
 assert_status 0 "${STATUS}" "merge failed but landed: ${ERR}"
 assert_contains "${ERR}" "gh pr merge failed" "merge failed warning"
 
 fixture
-pr_script 'MERGEABLE|CLEAN' 'MERGED||CLEAN||0' '!fail' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED||CLEAN|' '!fail' 'MERGED|{branch-sha}|CLEAN|'
 run_pr
 assert_status 0 "${STATUS}" "late merge commit and transient error: ${ERR}"
 assert_detached_at "$(branch_sha)" "late merge commit"
 
 fixture
-pr_script 'MERGEABLE|CLEAN' 'CLOSED||CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'CLOSED||CLEAN|'
 run_pr
 refuses "closed without merging" "closed"
 
 fixture
-pr_script 'MERGEABLE|BLOCKED' 'OPEN||BLOCKED||0'
+pr_script 'MERGEABLE|BLOCKED' 'OPEN||BLOCKED|'
 run_pr LAND_BLOCKED_AFTER=0
 refuses "App token" "blocked with no checks"
 assert_contains "${ERR}" "another branch rule" "blocked with no checks names other rules"
 
+# A token without the read permissions on checks cannot count them, which must
+# not hide the merge.
 fixture
-pr_script 'MERGEABLE|BLOCKED' 'OPEN||BLOCKED|REVIEW_REQUIRED|0'
+pr_script 'MERGEABLE|BLOCKED' 'OPEN||BLOCKED|' 'OPEN||BLOCKED|' 'MERGED|{branch-sha}|CLEAN|'
+run_pr LAND_BLOCKED_AFTER=0 MERGE_TIMEOUT=5 GH_CHECKS_DOWN=1
+assert_status 0 "${STATUS}" "merged with unreadable checks: ${ERR}"
+assert_detached_at "$(branch_sha)" "merged with unreadable checks"
+assert_eq 1 "$(grep -c 'cannot read the checks' <<<"${ERR}")" "unreadable checks warn once"
+assert_contains "${ERR}" "Resource not accessible by integration" "unreadable checks keep the gh error"
+
+fixture
+pr_script 'MERGEABLE|BLOCKED' 'OPEN||BLOCKED|'
+run_pr LAND_BLOCKED_AFTER=0 MERGE_TIMEOUT=1 GH_CHECKS_DOWN=1
+refuses "did not merge within 1s" "blocked with unreadable checks"
+
+fixture
+pr_script 'MERGEABLE|BLOCKED' 'OPEN||BLOCKED|REVIEW_REQUIRED'
 run_pr LAND_BLOCKED_AFTER=0 MERGE_TIMEOUT=1
 refuses "merge-timeout" "blocked by a review"
 if [[ "${ERR}" == *"App token"* ]]; then
@@ -432,18 +447,18 @@ if [[ "${ERR}" == *"App token"* ]]; then
 fi
 
 fixture
-pr_script 'MERGEABLE|BLOCKED' 'OPEN||BLOCKED||2'
-run_pr MERGE_TIMEOUT=1
+pr_script 'MERGEABLE|BLOCKED' 'OPEN||BLOCKED|'
+run_pr LAND_BLOCKED_AFTER=0 MERGE_TIMEOUT=1 GH_CHECKS=2
 refuses "merge-timeout" "timeout"
 assert_contains "${ERR}" "https://github.com/o/r/pull/7" "timeout names the pull request"
 
 fixture
-pr_script 'MERGEABLE|CLEAN' 'MERGED||CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED||CLEAN|'
 run_pr MERGE_TIMEOUT=1
 refuses "create the release by hand" "merged with no merge commit"
 
 fixture
-pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 run_pr MERGE_TIMEOUT=1800.0
 assert_status 0 "${STATUS}" "merge-timeout 1800.0: ${ERR}"
 
@@ -455,7 +470,7 @@ for timeout in abc 0 0.0 1.5; do
 done
 
 fixture
-pr_script 'MERGEABLE|UNKNOWN' 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|UNKNOWN' 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 run_pr
 assert_status 0 "${STATUS}" "unknown merge state: ${ERR}"
 if [[ "${LOG}" == *"--auto"* ]]; then
@@ -464,7 +479,7 @@ if [[ "${LOG}" == *"--auto"* ]]; then
 fi
 
 fixture
-pr_script 'MERGEABLE|BLOCKED' 'OPEN||BLOCKED||1'
+pr_script 'MERGEABLE|BLOCKED' 'OPEN||BLOCKED|'
 run_pr GH_MERGE_FAILS=1 LAND_MERGE_GRACE=0
 refuses "gh pr merge failed" "merge refused"
 assert_contains "${ERR}" "Auto-merge is not allowed" "merge refused keeps the gh error"
@@ -480,7 +495,7 @@ git fetch -q origin
 git reset -q --hard origin/main~1
 printf 'version: 1.5.0\n' >CITATION.cff
 printf 'local\n' >extra.txt
-pr_script 'MERGEABLE|CLEAN' "MERGED|${merged}|CLEAN||0"
+pr_script 'MERGEABLE|CLEAN' "MERGED|${merged}|CLEAN|"
 run_pr
 refuses "create the release by hand" "checkout of the merge commit refused"
 
@@ -501,7 +516,7 @@ assert_eq $'ci: refresh goldens\n\nBy the nightly run.' "$(git -C "${GH_ORIGIN}"
 
 fixture
 export GH_HEAD_BRANCH=ci/update-thumbs
-pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 run_pr VERSION= MESSAGE='ci: update thumbs' PR_BRANCH=ci/update-thumbs BODY='New thumbs.'
 assert_status 0 "${STATUS}" "custom pull request: ${ERR}"
 assert_contains "${LOG}" "--head ci/update-thumbs --title ci: update thumbs --body New thumbs." "custom pull request call"
@@ -509,7 +524,7 @@ assert_eq "ci: update thumbs" "$(git -C "${GH_ORIGIN}" log -1 --format=%s ci/upd
 assert_detached_at "$(branch_sha)" "custom pull request"
 
 fixture
-pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 run_pr VERSION= MESSAGE='ci: update thumbs' PR_BRANCH=ci/update-thumbs
 assert_status 0 "${STATUS}" "body defaults to message: ${ERR}"
 assert_contains "${LOG}" "--title ci: update thumbs --body ci: update thumbs" "body defaults to message"
@@ -536,7 +551,7 @@ assert_eq "true" "$(output_value changed "${OUT}")" "merge none changed"
 assert_eq "" "$(output_value sha "${OUT}")" "merge none sha"
 
 fixture
-pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 run_pr MERGE_METHOD=merge
 assert_status 0 "${STATUS}" "merge method: ${ERR}"
 assert_contains "${LOG}" "--repo o/r --merge --delete-branch" "merge method call"
@@ -696,7 +711,7 @@ assert_eq "ci: refresh goldens" "$(git -C "${GH_ORIGIN}" log -1 --format=%s feat
 
 # Without jq, the default branch comes from the API.
 fixture
-pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 run_pr PATH="$(path_without jq)"
 assert_status 0 "${STATUS}" "release without jq: ${ERR}"
 assert_contains "$(cat "${GH_LOG}")" "api repos/o/r --jq .default_branch" "API fallback without jq"
@@ -713,7 +728,7 @@ fi
 
 fixture
 export GH_HEAD_BRANCH=ci/docs
-pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN||0'
+pr_script 'MERGEABLE|CLEAN' 'MERGED|{branch-sha}|CLEAN|'
 run_pr GITHUB_REF_NAME=2026.10.17 VERSION= MESSAGE='ci: update docs' PR_BRANCH=ci/docs BASE=main
 assert_status 0 "${STATUS}" "pull request to base: ${ERR}"
 assert_contains "${LOG}" "pr create --repo o/r --base main --head ci/docs" "pull request to base"
