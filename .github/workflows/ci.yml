@@ -62,6 +62,11 @@ jobs:
           git ls-files '*.sh' | xargs shfmt -d
           git ls-files '*.pl' | xargs -r -n 1 perl -c
 
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@1e39f8d373aa54ec2f761ee0c382a90848d21b38 # v0.10.0
+        with:
+          advanced-security: false
+
   test:
     name: Test (${{ matrix.os }})
     if: ${{ github.event.pull_request.draft != true }}
