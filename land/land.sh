@@ -363,7 +363,7 @@ open_pull_request() {
   local head="$1" open="" name url="" labels=() assignees=() edit_args=()
   # The commit that the branch must still hold at the push. Empty means that
   # origin must not have the branch.
-  local lease="" output
+  local lease="" output status
   if git ls-remote --exit-code --heads origin "${head}" >/dev/null 2>&1; then
     open="$(gh pr list --repo "${REPOSITORY}" --head "${head}" --state open --json number,url \
       --jq '.[0] | select(.) | "\(.number) \(.url)"')" ||
@@ -383,13 +383,14 @@ open_pull_request() {
     git checkout -q -B "${head}"
     git commit -q -m "${pr_message}" -- "${files[@]}" ||
       die "could not commit ${files[*]}. Check the git setup of the job, such as commit signing."
-    if ! output="$(git push -q --force-with-lease="refs/heads/${head}:${lease}" origin "HEAD:refs/heads/${head}" 2>&1)"; then
-      printf '%s\n' "${output}" >&2
+    status=0
+    output="$(git push -q --force-with-lease="refs/heads/${head}:${lease}" origin "HEAD:refs/heads/${head}" 2>&1)" || status=$?
+    [[ -z "${output}" ]] || printf '%s\n' "${output}" >&2
+    if ((status != 0)); then
       [[ "${output}" != *"stale info"* ]] ||
         die "${head} moved while land was running, so the push was refused. Dispatch the workflow again."
       die "the token could not push ${head}. Check that it has contents: write on ${REPOSITORY}."
     fi
-    [[ -z "${output}" ]] || printf '%s\n' "${output}" >&2
   fi
   if [[ -n "${open}" ]]; then
     for name in ${label_names[@]+"${label_names[@]}"}; do
