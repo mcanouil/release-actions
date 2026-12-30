@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+- feat: Add `owner` and `repositories` inputs to the token action, to get an App token for other repositories.
 - fix: Run `after-bump` and the preset commands of `bump` without `GH_TOKEN` and `GITHUB_TOKEN`. A command that needs a token must get it under another name, through the `env` of the step.
 - fix: Stop `land` in `mode: pull-request` when the head branch moves while the step runs, instead of overwriting the new commit.
 

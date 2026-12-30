@@ -18,6 +18,14 @@ inputs:
     description: "true stops the step when no App is set, for a workflow that must push as the App."
     required: false
     default: "false"
+  owner:
+    description: "Owner of the repositories of the App token. Empty means the current owner."
+    required: false
+    default: ""
+  repositories:
+    description: "Repositories of the App token, one per line. Empty means the current repository, or every repository of the App installation when owner is set."
+    required: false
+    default: ""
   permission-contents:
     description: "Level of the contents permission of the App token: read or write. Empty keeps every permission of the installation."
     required: false
@@ -50,6 +58,8 @@ runs:
         APP_KEY: ${{ inputs.app-key }}
         PROVIDED_TOKEN: ${{ inputs.token }}
         REQUIRE_APP: ${{ inputs.require-app }}
+        OWNER: ${{ inputs.owner }}
+        REPOSITORIES: ${{ inputs.repositories }}
         PERMISSION_CONTENTS: ${{ inputs.permission-contents }}
         PERMISSION_PULL_REQUESTS: ${{ inputs.permission-pull-requests }}
         PERMISSION_WORKFLOWS: ${{ inputs.permission-workflows }}
@@ -62,6 +72,8 @@ runs:
       with:
         client-id: ${{ inputs.app-id }}
         private-key: ${{ inputs.app-key }}
+        owner: ${{ inputs.owner }}
+        repositories: ${{ inputs.repositories }}
         permission-contents: ${{ inputs.permission-contents }}
         permission-pull-requests: ${{ inputs.permission-pull-requests }}
         permission-workflows: ${{ inputs.permission-workflows }}
