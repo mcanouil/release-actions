@@ -63,7 +63,18 @@ assert_eq "" "${ERR}" "valid permissions are silent"
 run_script "${resolve}" PROVIDED_TOKEN=pat PERMISSION_CONTENTS=write
 assert_status 0 "${STATUS}" "permissions without an App: ${ERR}"
 assert_eq token "$(output_value source "${OUT}")" "permissions without an App source"
-assert_contains "${ERR}" "only narrow the token of a GitHub App" "permissions without an App warn"
+assert_contains "${ERR}" "only apply to the token of a GitHub App" "permissions without an App warn"
+
+# owner and repositories apply to an App token only.
+for scope in OWNER=octo $'REPOSITORIES=one\ntwo'; do
+  run_script "${resolve}" APP_ID=1 APP_KEY=key "${scope}"
+  assert_status 0 "${STATUS}" "${scope%%=*} with an App: ${ERR}"
+  assert_eq "" "${ERR}" "${scope%%=*} with an App is silent"
+
+  run_script "${resolve}" PROVIDED_TOKEN=pat "${scope}"
+  assert_status 0 "${STATUS}" "${scope%%=*} without an App: ${ERR}"
+  assert_contains "${ERR}" "only apply to the token of a GitHub App" "${scope%%=*} without an App warns"
+done
 
 run_script "${identity}" SOURCE=app APP_SLUG=demo-app GH_TOKEN=t
 assert_status 0 "${STATUS}" "app identity: ${ERR}"

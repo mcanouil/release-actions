@@ -129,6 +129,8 @@ If the checkout uses `persist-credentials: false`, give the `token` output to `l
 | `app-key` | `''` | Private key of the GitHub App. |
 | `token` | `''` | Token to use when there is no App. |
 | `require-app` | `false` | `true` stops the step when no App is set. |
+| `owner` | `''` | Owner of the repositories of the App token. Empty means the current owner. |
+| `repositories` | `''` | Repositories of the App token, one per line. Empty means the current repository, unless `owner` is set. |
 | `permission-contents` | `''` | Level of the contents permission of the App token: `read` or `write`. |
 | `permission-pull-requests` | `''` | Level of the pull-requests permission of the App token: `read` or `write`. |
 | `permission-workflows` | `''` | Level of the workflows permission of the App token: `write`. |
@@ -136,7 +138,25 @@ If the checkout uses `persist-credentials: false`, give the `token` output to `l
 The permission inputs narrow the App token to the permissions that you list.
 When all three are empty, the token keeps every permission of the installation.
 A step that changes a workflow file, such as a `bump` that rewrites a version in `.github/workflows`, needs `permission-workflows: write`.
-The inputs have no effect on a token that is not an App token, and the step writes a warning if you set one.
+
+When `owner` and `repositories` are empty, the App token covers only the current repository.
+When you set `owner` and leave `repositories` empty, the token covers every repository of the App installation of that owner.
+To get a token for another repository, install the App on it, then name it:
+
+```yaml
+- name: Get a token for another repository
+  id: token
+  uses: mcanouil/release-actions/token@v1
+  with:
+    app-id: ${{ vars.APP_ID }}
+    app-key: ${{ secrets.APP_KEY }}
+    owner: octo-org
+    repositories: |
+      octo-repo
+    permission-contents: write
+```
+
+The `owner`, `repositories` and permission inputs have no effect on a token that is not an App token, and the step writes a warning if you set one.
 
 | Output | Description |
 | --- | --- |

@@ -32,11 +32,13 @@ else
   fi
 fi
 
+OWNER="${OWNER:-}"
+REPOSITORIES="${REPOSITORIES:-}"
 PERMISSION_CONTENTS="${PERMISSION_CONTENTS:-}"
 PERMISSION_PULL_REQUESTS="${PERMISSION_PULL_REQUESTS:-}"
 PERMISSION_WORKFLOWS="${PERMISSION_WORKFLOWS:-}"
-if [[ "${source}" != "app" && -n "${PERMISSION_CONTENTS}${PERMISSION_PULL_REQUESTS}${PERMISSION_WORKFLOWS}" ]]; then
-  warn "A permission input is set, but permission inputs only narrow the token of a GitHub App, and no App is used."
+if [[ "${source}" != "app" && -n "${OWNER}${REPOSITORIES}${PERMISSION_CONTENTS}${PERMISSION_PULL_REQUESTS}${PERMISSION_WORKFLOWS}" ]]; then
+  warn "An owner, repositories or permission input is set, but these inputs only apply to the token of a GitHub App, and no App is used."
 fi
 
 if [[ "${REQUIRE_APP}" == "true" && "${source}" != "app" ]]; then
