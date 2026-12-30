@@ -361,11 +361,15 @@ die_landed() {
 # holds the same files, so its approvals and checks stay too.
 open_pull_request() {
   local head="$1" open="" name url="" labels=() assignees=() edit_args=()
+  # The commit that the branch must still hold at the push. Empty means that
+  # origin must not have the branch.
+  local lease="" output
   if git ls-remote --exit-code --heads origin "${head}" >/dev/null 2>&1; then
     open="$(gh pr list --repo "${REPOSITORY}" --head "${head}" --state open --json number,url \
       --jq '.[0] | select(.) | "\(.number) \(.url)"')" ||
       die "could not list the pull requests of ${head}. Check that the token can read ${REPOSITORY}."
     git fetch -q origin "${head}" || die "could not fetch ${head}."
+    lease="$(git rev-parse FETCH_HEAD)"
     # The branch is force-pushed below, so it must hold nothing but an earlier
     # commit of land, or commits that are already on the base branch.
     if [[ -z "${open}" && "$(git log -1 --format=%s FETCH_HEAD)" != "${pr_message%%$'\n'*}" ]] &&
@@ -379,8 +383,13 @@ open_pull_request() {
     git checkout -q -B "${head}"
     git commit -q -m "${pr_message}" -- "${files[@]}" ||
       die "could not commit ${files[*]}. Check the git setup of the job, such as commit signing."
-    git push -q --force origin "HEAD:refs/heads/${head}" ||
+    if ! output="$(git push -q --force-with-lease="refs/heads/${head}:${lease}" origin "HEAD:refs/heads/${head}" 2>&1)"; then
+      printf '%s\n' "${output}" >&2
+      [[ "${output}" != *"stale info"* ]] ||
+        die "${head} moved while land was running, so the push was refused. Dispatch the workflow again."
       die "the token could not push ${head}. Check that it has contents: write on ${REPOSITORY}."
+    fi
+    [[ -z "${output}" ]] || printf '%s\n' "${output}" >&2
   fi
   if [[ -n "${open}" ]]; then
     for name in ${label_names[@]+"${label_names[@]}"}; do

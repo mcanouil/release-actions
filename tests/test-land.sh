@@ -664,6 +664,25 @@ printf 'out\n' >gen/out.txt
 run_land FILES=gen/out.txt
 refuses_landing "could not stage" "ignored path"
 
+# A commit that reaches the head branch after the fetch is kept: the push holds
+# a lease on what land read. The post-commit hook runs between the two.
+for head_branch in present absent; do
+  fixture
+  [[ "${head_branch}" != "present" ]] || git push -q origin HEAD:refs/heads/release/v1.5.0
+  seed_commit --allow-empty -m race
+  cat >.git/hooks/post-commit <<EOF
+#!/usr/bin/env bash
+unset GIT_DIR GIT_INDEX_FILE
+git -C "${SCRATCH}/seed" push -q --force "${GH_ORIGIN}" HEAD:refs/heads/release/v1.5.0
+EOF
+  chmod +x .git/hooks/post-commit
+  run_pr MERGE=none
+  refuses "release/v1.5.0 moved" "${head_branch} head branch that moves"
+  assert_contains "${ERR}" "Dispatch the workflow again" "${head_branch} head branch that moves hint"
+  assert_eq "$(git -C "${SCRATCH}/seed" rev-parse HEAD)" "$(branch_sha)" "${head_branch} head branch keeps the remote commit"
+  assert_not_logged '^pr (create|edit|merge)' "${head_branch} head branch that moves"
+done
+
 # A release lands only on the default branch; other changes land anywhere.
 fixture
 run_land GITHUB_REF_NAME=feature

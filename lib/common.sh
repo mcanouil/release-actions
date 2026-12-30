@@ -37,7 +37,12 @@ set_output() {
 }
 
 set_multiline_output() {
-  local delimiter="RELEASE_ACTIONS_${RANDOM}${RANDOM}"
+  local random delimiter
+  # 128 random bits, so that no value can hold the delimiter.
+  random="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')" || random=""
+  [[ "${random}" =~ ^[0-9a-f]{32}$ ]] ||
+    die "could not read random bytes from /dev/urandom for the output $1. Check that the runner has od and /dev/urandom."
+  delimiter="RELEASE_ACTIONS_${random}"
   {
     printf '%s<<%s\n' "$1" "${delimiter}"
     printf '%s\n' "$2"

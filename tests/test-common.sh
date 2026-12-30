@@ -25,6 +25,34 @@ set_multiline_output files $'a.txt\nb.txt'
 assert_eq "1.2.3" "$(output_value version "${GITHUB_OUTPUT}")" "single-line output"
 assert_eq $'a.txt\nb.txt' "$(multiline_output files "${GITHUB_OUTPUT}")" "multi-line output"
 
+# The delimiter of a multi-line output is 128 random bits.
+delimiter_of() {
+  : >"${GITHUB_OUTPUT}"
+  set_multiline_output files a.txt
+  sed -n 's/^files<<//p' "${GITHUB_OUTPUT}"
+}
+first="$(delimiter_of)"
+second="$(delimiter_of)"
+for delimiter in "${first}" "${second}"; do
+  if [[ ! "${delimiter}" =~ ^RELEASE_ACTIONS_[0-9a-f]{32}$ ]]; then
+    printf '  delimiter: [%s] is not RELEASE_ACTIONS_ and 32 hexadecimal characters\n' "${delimiter}" >&2
+    exit 1
+  fi
+done
+if [[ "${first}" == "${second}" ]]; then
+  printf '  delimiter: two calls gave [%s]\n' "${first}" >&2
+  exit 1
+fi
+: >"${GITHUB_OUTPUT}"
+status=0
+err="$( (
+  od() { return 1; }
+  set_multiline_output files a.txt
+) 2>&1)" || status=$?
+assert_status 1 "${status}" "short delimiter fails"
+assert_contains "${err}" "/dev/urandom" "short delimiter message"
+assert_eq "" "$(cat "${GITHUB_OUTPUT}")" "short delimiter writes no output"
+
 assert_eq "/runner/tmp" "$(RUNNER_TEMP=/runner/tmp temp_dir)" "temp_dir prefers RUNNER_TEMP"
 
 assert_eq "2028-02-29" "$(release_date 2028-02-29)" "leap day"

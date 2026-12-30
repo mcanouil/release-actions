@@ -126,7 +126,7 @@ if [[ -n "${TARGETS//[[:space:]]/}" ]]; then
   fi
   # yq reads a "!!null" literal as a tag, and select drops entries with
   # missing keys, so each entry prints its tags and bash compares them.
-  if yq -r '.[] | tag' <<<"${TARGETS}" | grep -qvx '!!map'; then
+  if grep -qvx '!!map' < <(yq -r '.[] | tag' <<<"${TARGETS}"); then
     die "every entry of targets must be a mapping with file and pattern."
   fi
   unknown="$(yq -r '.[] | keys | .[]' <<<"${TARGETS}" | grep -vxE 'file|pattern|source|required' | sed -n 1p || true)"
@@ -393,14 +393,16 @@ tree_state() {
 # Only what after-bump changes joins files: earlier steps of the job can leave
 # other changes in the tree.
 changed=""
+# These commands run code from the repository, so they get no GitHub token.
+no_token=(env -u GH_TOKEN -u GITHUB_TOKEN bash -euo pipefail -c)
 if [[ -n "${AFTER_BUMP}" || ${#c_command[@]} -gt 0 ]]; then
   before="$(tree_state)" || die "could not read the state of the tree before after-bump."
   for ((i = 0; i < ${#c_command[@]}; i++)); do
-    bash -euo pipefail -c "${c_command[i]}" ||
+    "${no_token[@]}" "${c_command[i]}" ||
       die "the command of the ${c_preset[i]} preset failed: ${c_command[i]}. The version is written but nothing is committed. Check the lock file and the network access of the runner, or remove ${c_preset[i]} from ecosystems, then dispatch again."
   done
   if [[ -n "${AFTER_BUMP}" ]]; then
-    bash -euo pipefail -c "${AFTER_BUMP}" ||
+    "${no_token[@]}" "${AFTER_BUMP}" ||
       die "after-bump failed: ${AFTER_BUMP}. The version is written but nothing is committed; fix the command and dispatch again."
   fi
   after="$(tree_state)" || die "could not list the files that after-bump changed."
