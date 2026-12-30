@@ -26,7 +26,7 @@ fi
 package="$(sed -n 's/^Package:[[:space:]]*//p' "${desc}" | tr -d '[:space:]')"
 version="$(sed -n 's/^Version:[[:space:]]*//p' "${desc}" | tr -d '[:space:]')"
 
-if ! printf '%s\n' "${version}" | grep -Eq '^[0-9]+(\.[0-9]+){1,3}$'; then
+if ! grep -Eq '^[0-9]+(\.[0-9]+){1,3}$' <<<"${version}"; then
   echo "::error::Version '${version}' in ${desc} is not of the form X.Y, X.Y.Z or X.Y.Z.W." >&2
   exit 1
 fi

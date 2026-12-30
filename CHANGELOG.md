@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+- fix: Run `after-bump` and the preset commands of `bump` without `GH_TOKEN` and `GITHUB_TOKEN`. A command that needs a token must get it under another name, through the `env` of the step.
+- fix: Stop `land` in `mode: pull-request` when the head branch moves while the step runs, instead of overwriting the new commit.
+
 ## 1.8.1 (2026-12-29)
 
 - fix: Let `land` push the branch of a pull request with its `token` input when `actions/checkout` keeps no credentials. Before, `mode: pull-request` failed after a checkout with `persist-credentials: false`.

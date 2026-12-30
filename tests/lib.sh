@@ -253,7 +253,8 @@ EOF
 # Puts a fake npm and a fake cargo first on PATH. Each call records its
 # arguments in PM_LOG as "<tool> <arguments>". PM_FAIL makes the call fail,
 # or only the calls with --offline when it is "offline". PM_TOUCH names a file
-# that the call rewrites, as a lock refresh does.
+# that the call rewrites, as a lock refresh does. PM_TOKENS names a file that
+# gets the GitHub tokens that the call sees.
 install_fake_pm() {
   local tool
   mkdir -p "${SCRATCH}/bin"
@@ -266,6 +267,7 @@ if [[ "${PM_FAIL:-}" == "all" || ("${PM_FAIL:-}" == "offline" && "$*" == *--offl
   echo "$(basename "$0"): no network" >&2
   exit 1
 fi
+[[ -z "${PM_TOKENS:-}" ]] || printf '%s:%s\n' "${GH_TOKEN:-none}" "${GITHUB_TOKEN:-none}" >"${PM_TOKENS}"
 [[ -z "${PM_TOUCH:-}" ]] || printf 'refreshed %s\n' "${VERSION:-}" >"${PM_TOUCH}"
 EOF
     chmod +x "${SCRATCH}/bin/${tool}"
@@ -279,7 +281,7 @@ path_without() {
   if [[ ! -d "${dir}" ]]; then
     mkdir -p "${dir}"
     for name in awk base64 bash basename cat cksum comm cut date dirname env find gh git grep head jq ln \
-      mkdir mktemp mv perl rm sed sort tail tr uname wc yq; do
+      mkdir mktemp mv od perl rm sed sort tail tr uname wc yq; do
       [[ "${name}" != "$1" ]] || continue
       found="$(command -v "${name}")" || continue
       ln -s "${found}" "${dir}/${name}"

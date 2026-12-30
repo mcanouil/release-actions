@@ -637,6 +637,15 @@ run_bump BUMP=minor ECOSYSTEMS=cargo PM_TOUCH=Cargo.lock AFTER_BUMP='cat Cargo.l
 assert_status 0 "${STATUS}" "cargo with after-bump: ${ERR}"
 assert_eq "refreshed 1.5.0" "$(cat seen.txt)" "commands ran before after-bump with VERSION set"
 
+# Neither after-bump nor a preset command gets the GitHub token of the step.
+cargo_fixture
+# shellcheck disable=SC2016 # after-bump expands the variables, not this shell.
+run_bump BUMP=minor ECOSYSTEMS=cargo GH_TOKEN=secret GITHUB_TOKEN=secret PM_TOKENS="${SCRATCH}/pm.tokens" \
+  AFTER_BUMP='printf "%s:%s %s\n" "${GH_TOKEN:-none}" "${GITHUB_TOKEN:-none}" "${VERSION}" >seen.txt'
+assert_status 0 "${STATUS}" "commands without a token: ${ERR}"
+assert_eq "none:none" "$(cat "${SCRATCH}/pm.tokens")" "preset command tokens"
+assert_eq "none:none 1.5.0" "$(cat seen.txt)" "after-bump tokens and VERSION"
+
 # A preset target that finds no line names the preset and the section.
 fixture
 git_fixture

@@ -329,6 +329,8 @@ The `bump` input sets the next version:
 `after-bump` runs a bash command after `bump` writes the version and rolls the changelog.
 Use it for a file that a tool must write, such as a lock file.
 The command gets the environment variables `VERSION`, `DATE` and `MAJOR`.
+It gets no `GH_TOKEN` or `GITHUB_TOKEN`, and neither do the commands of the presets.
+If the command needs a token, pass it under another name in the `env` of the step.
 The files that the command changes or adds go into the `files` output, so `land` commits them.
 If the command fails, the step stops, and nothing is committed.
 
@@ -441,6 +443,7 @@ The GitHub API calls always use `token`.
 In this mode, `HEAD` must be on a branch, and `land` does these steps:
 
 1. It commits on `branch`, and force-pushes this branch.
+   If the branch moves on origin while `land` runs, the push is refused and the step stops.
 2. If a pull request is open for this branch, `land` updates its title and body.
    Otherwise, it opens a pull request, with the label `Type: CI/CD :robot:` if the repository has this label.
    `land` adds `labels` and `assignees` when it creates the pull request, and also when it reuses one.
