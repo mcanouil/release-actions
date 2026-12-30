@@ -74,7 +74,10 @@ refuses() {
 # GH_COMMIT_LOST fails that call after the commit, as a lost answer does,
 # GH_COMMIT_EXTRA adds the file extra.txt to that commit,
 # GH_PR_FAILS fails gh pr create and gh pr edit,
-# GH_MERGE_FAILS fails gh pr merge, and each
+# GH_MERGE_FAILS fails gh pr merge,
+# GH_CHECKS is the number of checks of the pull request (default 0),
+# GH_CHECKS_DOWN fails each gh pr view that reads the checks, as a token
+# without the permissions does, and each other
 # gh pr view prints the next line of the file GH_PR_SCRIPT, repeating the last
 # one. A line "!fail" fails that call, and {branch-sha} stands for the commit
 # of GH_HEAD_BRANCH (default release/v1.5.0) in the bare repository
@@ -177,6 +180,13 @@ case "$*" in
     echo "https://github.com/o/r/pull/7"
     ;;
   esac
+  ;;
+"pr view"*"statusCheckRollup"*)
+  if [[ -n "${GH_CHECKS_DOWN:-}" ]]; then
+    echo "GraphQL: Resource not accessible by integration" >&2
+    exit 1
+  fi
+  echo "${GH_CHECKS:-0}"
   ;;
 "pr view"*)
   pos=$(($(cat "${GH_PR_SCRIPT}.pos" 2>/dev/null || echo 0) + 1))

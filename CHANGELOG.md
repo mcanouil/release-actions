@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 - feat: Add `owner` and `repositories` inputs to the token action, to get an App token for other repositories.
 - fix: Run `after-bump` and the preset commands of `bump` without `GH_TOKEN` and `GITHUB_TOKEN`. A command that needs a token must get it under another name, through the `env` of the step.
 - fix: Stop `land` in `mode: pull-request` when the head branch moves while the step runs, instead of overwriting the new commit.
+- fix: Let `land` see the merge of its pull request when the token cannot read checks. Before, a token with only `contents` and `pull-requests` made the step wait for `merge-timeout` and fail, although the pull request merged.
 
 ## 1.8.1 (2026-12-29)
 

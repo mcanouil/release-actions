@@ -562,6 +562,8 @@ A push with the default token starts no workflow.
 As a result, the required checks of the pull request never start, and the merge cannot occur.
 `land` finds this case after `blocked-after` seconds, 120 by default, and stops with an error.
 If a required check of the branch starts later than that, raise `blocked-after`.
+To find this case, `land` counts the checks of the pull request, and `token` needs `actions: read`, `checks: read` and `statuses: read` for that.
+Without these permissions, `land` prints a warning and waits for the merge until `merge-timeout`.
 
 If a workflow must work with the default token, use `mode: pull-request` on a branch with no required checks.
 
